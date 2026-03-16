@@ -329,16 +329,14 @@ export function ContextSettingsModal({
               {formState.CLAUDE_MEM_PROVIDER === 'claude' && (
                 <FormField
                   label="Claude Model"
-                  tooltip="Claude model used for generating observations"
+                  tooltip="Claude model used for generating observations. Use 'haiku', 'sonnet', 'opus', or a full model ID (e.g., claude-opus-4-6)"
                 >
-                  <select
+                  <input
+                    type="text"
                     value={formState.CLAUDE_MEM_MODEL || 'haiku'}
                     onChange={(e) => updateSetting('CLAUDE_MEM_MODEL', e.target.value)}
-                  >
-                    <option value="haiku">haiku (fastest)</option>
-                    <option value="sonnet">sonnet (balanced)</option>
-                    <option value="opus">opus (highest quality)</option>
-                  </select>
+                    placeholder="e.g., haiku, sonnet, opus, claude-opus-4-6"
+                  />
                 </FormField>
               )}
 
@@ -357,16 +355,14 @@ export function ContextSettingsModal({
                   </FormField>
                   <FormField
                     label="Gemini Model"
-                    tooltip="Gemini model used for generating observations"
+                    tooltip="Gemini model used for generating observations. Use any model ID from Google AI Studio (e.g., gemini-2.5-flash-lite, gemini-2.5-flash, gemini-2.5-pro)"
                   >
-                    <select
+                    <input
+                      type="text"
                       value={formState.CLAUDE_MEM_GEMINI_MODEL || 'gemini-2.5-flash-lite'}
                       onChange={(e) => updateSetting('CLAUDE_MEM_GEMINI_MODEL', e.target.value)}
-                    >
-                      <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite (10 RPM free)</option>
-                      <option value="gemini-2.5-flash">gemini-2.5-flash (5 RPM free)</option>
-                      <option value="gemini-3-flash-preview">gemini-3-flash-preview (5 RPM free)</option>
-                    </select>
+                      placeholder="e.g., gemini-2.5-flash-lite, gemini-2.5-pro"
+                    />
                   </FormField>
                   <div className="toggle-group" style={{ marginTop: '8px' }}>
                     <ToggleSwitch

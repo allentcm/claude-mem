@@ -61,13 +61,13 @@ let lastRequestTime = 0;
  * Waits the required time between requests based on model's RPM limit + 100ms safety buffer.
  * Skipped entirely if rate limiting is disabled (billing users with 1000+ RPM available).
  */
-async function enforceRateLimitForModel(model: GeminiModel, rateLimitingEnabled: boolean): Promise<void> {
+async function enforceRateLimitForModel(model: string, rateLimitingEnabled: boolean): Promise<void> {
   // Skip rate limiting if disabled (billing users with 1000+ RPM)
   if (!rateLimitingEnabled) {
     return;
   }
 
-  const rpm = GEMINI_RPM_LIMITS[model] || 5;
+  const rpm = GEMINI_RPM_LIMITS[model as GeminiModel] || 5;
   const minimumDelayMs = Math.ceil(60000 / rpm) + 100; // (60s / RPM) + 100ms safety buffer
 
   const now = Date.now();
@@ -412,7 +412,7 @@ export class GeminiAgent {
    * Get Gemini configuration from settings or environment
    * Issue #733: Uses centralized ~/.claude-mem/.env for credentials, not random project .env files
    */
-  private getGeminiConfig(): { apiKey: string; model: GeminiModel; rateLimitingEnabled: boolean } {
+  private getGeminiConfig(): { apiKey: string; model: string; rateLimitingEnabled: boolean } {
     const settingsPath = path.join(homedir(), '.claude-mem', 'settings.json');
     const settings = SettingsDefaultsManager.loadFromFile(settingsPath);
 
@@ -420,29 +420,8 @@ export class GeminiAgent {
     // This prevents Issue #733 where random project .env files could interfere
     const apiKey = settings.CLAUDE_MEM_GEMINI_API_KEY || getCredential('GEMINI_API_KEY') || '';
 
-    // Model: from settings or default, with validation
-    const defaultModel: GeminiModel = 'gemini-2.5-flash';
-    const configuredModel = settings.CLAUDE_MEM_GEMINI_MODEL || defaultModel;
-    const validModels: GeminiModel[] = [
-      'gemini-2.5-flash-lite',
-      'gemini-2.5-flash',
-      'gemini-2.5-pro',
-      'gemini-2.0-flash',
-      'gemini-2.0-flash-lite',
-      'gemini-3-flash',
-      'gemini-3-flash-preview',
-    ];
-
-    let model: GeminiModel;
-    if (validModels.includes(configuredModel as GeminiModel)) {
-      model = configuredModel as GeminiModel;
-    } else {
-      logger.warn('SDK', `Invalid Gemini model "${configuredModel}", falling back to ${defaultModel}`, {
-        configured: configuredModel,
-        validModels,
-      });
-      model = defaultModel;
-    }
+    // Model: use configured model directly, allowing custom model IDs
+    const model = settings.CLAUDE_MEM_GEMINI_MODEL || 'gemini-2.5-flash';
 
     // Rate limiting: enabled by default for free tier users
     const rateLimitingEnabled = settings.CLAUDE_MEM_GEMINI_RATE_LIMITING_ENABLED !== 'false';
