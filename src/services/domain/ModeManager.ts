@@ -8,6 +8,7 @@
 
 import { readFileSync, existsSync } from 'fs';
 import { join } from 'path';
+import { homedir } from 'os';
 import type { ModeConfig, ObservationType, ObservationConcept } from './types.js';
 import { logger } from '../../utils/logger.js';
 import { getPackageRoot } from '../../shared/paths.js';
@@ -16,13 +17,14 @@ export class ModeManager {
   private static instance: ModeManager | null = null;
   private activeMode: ModeConfig | null = null;
   private modesDir: string;
+  private userModesDir: string;
 
   private constructor() {
     // Modes are in plugin/modes/
     // getPackageRoot() points to plugin/ in production and src/ in development
     // We want to ensure we find the modes directory which is at the project root/plugin/modes
     const packageRoot = getPackageRoot();
-    
+
     // Check for plugin/modes relative to package root (covers both dev and prod if paths are right)
     const possiblePaths = [
       join(packageRoot, 'modes'),           // Production (plugin/modes)
@@ -31,6 +33,9 @@ export class ModeManager {
 
     const foundPath = possiblePaths.find(p => existsSync(p));
     this.modesDir = foundPath || possiblePaths[0];
+
+    // User-defined custom modes in ~/.claude-mem/modes/ (takes precedence over built-in)
+    this.userModesDir = join(homedir(), '.claude-mem', 'modes');
   }
 
   /**
@@ -108,13 +113,22 @@ export class ModeManager {
   }
 
   /**
-   * Load a mode file from disk without inheritance processing
+   * Load a mode file from disk without inheritance processing.
+   * Checks user-defined modes (~/.claude-mem/modes/) first, then built-in modes.
    */
   private loadModeFile(modeId: string): ModeConfig {
-    const modePath = join(this.modesDir, `${modeId}.json`);
+    // Check user-defined modes first (takes precedence over built-in)
+    const userModePath = join(this.userModesDir, `${modeId}.json`);
+    if (existsSync(userModePath)) {
+      logger.debug('SYSTEM', `Loading custom mode from: ${userModePath}`);
+      const jsonContent = readFileSync(userModePath, 'utf-8');
+      return JSON.parse(jsonContent) as ModeConfig;
+    }
 
+    // Fall back to built-in modes
+    const modePath = join(this.modesDir, `${modeId}.json`);
     if (!existsSync(modePath)) {
-      throw new Error(`Mode file not found: ${modePath}`);
+      throw new Error(`Mode file not found: ${modePath} (also checked ${userModePath})`);
     }
 
     const jsonContent = readFileSync(modePath, 'utf-8');

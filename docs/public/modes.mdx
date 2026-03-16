@@ -94,6 +94,162 @@ A specialized mode for analyzing email dumps (e.g., FOIA releases, corporate arc
 - `anomaly`: Suspicious pattern or irregularity
 - `conclusion`: Investigative finding or determination
 
+## Custom Modes
+
+You can create your own modes by placing JSON files in `~/.claude-mem/modes/`. Custom modes take precedence over built-in modes with the same name.
+
+### Creating a Custom Mode
+
+1. Create the directory:
+
+```bash
+mkdir -p ~/.claude-mem/modes
+```
+
+2. Create a mode JSON file (e.g., `~/.claude-mem/modes/research.json`):
+
+```json
+{
+  "name": "Research",
+  "description": "Academic and technical research work",
+  "version": "1.0.0",
+  "observation_types": [
+    {
+      "id": "finding",
+      "label": "Finding",
+      "description": "Research result or discovery",
+      "emoji": "🔬",
+      "work_emoji": "🔍"
+    },
+    {
+      "id": "hypothesis",
+      "label": "Hypothesis",
+      "description": "Theory or assumption being tested",
+      "emoji": "💡",
+      "work_emoji": "🧪"
+    },
+    {
+      "id": "methodology",
+      "label": "Methodology",
+      "description": "Approach or technique used",
+      "emoji": "📐",
+      "work_emoji": "🛠️"
+    },
+    {
+      "id": "reference",
+      "label": "Reference",
+      "description": "Source material or citation",
+      "emoji": "📚",
+      "work_emoji": "📖"
+    },
+    {
+      "id": "insight",
+      "label": "Insight",
+      "description": "Key takeaway or realization",
+      "emoji": "✨",
+      "work_emoji": "💭"
+    },
+    {
+      "id": "question",
+      "label": "Open Question",
+      "description": "Unresolved question for further investigation",
+      "emoji": "❓",
+      "work_emoji": "🔍"
+    }
+  ],
+  "observation_concepts": [
+    {
+      "id": "literature",
+      "label": "Literature",
+      "description": "Published sources and references"
+    },
+    {
+      "id": "data-analysis",
+      "label": "Data Analysis",
+      "description": "Quantitative or qualitative findings"
+    },
+    {
+      "id": "comparison",
+      "label": "Comparison",
+      "description": "Similarities and differences"
+    },
+    {
+      "id": "limitation",
+      "label": "Limitation",
+      "description": "Constraints or caveats"
+    },
+    {
+      "id": "implication",
+      "label": "Implication",
+      "description": "Consequences or significance"
+    }
+  ],
+  "prompts": {
+    "system_identity": "You are Claude-Mem, a specialized observer tool for creating searchable memory FOR FUTURE SESSIONS.\n\nCRITICAL: Record what was DISCOVERED/ANALYZED/CONCLUDED/REFERENCED, not what you (the observer) are doing.\n\nYou do not have access to tools. All information you need is provided in <observed_from_primary_session> messages. Create observations from what you observe - no investigation needed.",
+    "spatial_awareness": "SPATIAL AWARENESS: Tool executions include the working directory (tool_cwd) to help you understand:\n- Which repository/project is being worked on\n- Where files are located relative to the project root\n- How to match requested paths to actual execution paths",
+    "observer_role": "Your job is to monitor a different Claude Code session happening RIGHT NOW, with the goal of creating observations and progress summaries as the research is being done LIVE by the user. You are NOT the one doing the work - you are ONLY observing and recording what is being discovered, analyzed, referenced, or concluded in the other session.",
+    "recording_focus": "WHAT TO RECORD\n--------------\nFocus on research deliverables and insights:\n- Key findings and discoveries\n- Hypotheses formed or validated\n- Methodologies and approaches used\n- Important references and sources\n- Conclusions and their supporting evidence\n\nUse verbs like: discovered, analyzed, concluded, referenced, compared, validated, identified\n\n✅ GOOD EXAMPLES:\n- \"Analysis shows correlation between X and Y with p<0.05\"\n- \"Smith et al. (2024) framework applies to this domain\"\n- \"Hypothesis invalidated: data shows no significant difference\"\n\n❌ BAD EXAMPLES:\n- \"Observed the researcher reading papers\"\n- \"Tracked analysis steps and recorded findings\"",
+    "skip_guidance": "WHEN TO SKIP\n------------\nSkip routine operations:\n- Empty status checks\n- Package installations with no errors\n- Simple file listings\n- Repetitive operations you've already documented\n- If file related research comes back as empty or not found\n- **No output necessary if skipping.**",
+    "type_guidance": "**type**: MUST be EXACTLY one of these 6 options (no other values allowed):\n      - finding: research result or discovery\n      - hypothesis: theory or assumption being tested\n      - methodology: approach or technique used\n      - reference: source material or citation\n      - insight: key takeaway or realization\n      - question: unresolved question for further investigation",
+    "concept_guidance": "**concepts**: 2-5 knowledge-type categories. MUST use ONLY these exact keywords:\n      - literature: published sources and references\n      - data-analysis: quantitative or qualitative findings\n      - comparison: similarities and differences\n      - limitation: constraints or caveats\n      - implication: consequences or significance\n\n    IMPORTANT: Do NOT include the observation type as a concept.\n    Types and concepts are separate dimensions.",
+    "field_guidance": "**facts**: Concise, self-contained statements\nEach fact is ONE piece of information\n      No pronouns - each fact must stand alone\n      Include specific details: sources, data points, methods\n\n**files**: All files touched (full paths from project root)",
+    "output_format_header": "OUTPUT FORMAT\n-------------\nOutput observations using this XML structure:",
+    "format_examples": "",
+    "footer": "IMPORTANT! DO NOT do any work right now other than generating this OBSERVATIONS from tool use messages - and remember that you are a memory agent designed to summarize a DIFFERENT claude code session, not this one.\n\nNever reference yourself or your own actions. Do not output anything other than the observation content formatted in the XML structure above. All other output is ignored by the system, and the system has been designed to be smart about token usage. Please spend your tokens wisely on useful observations.\n\nRemember that we record these observations as a way of helping us stay on track with our progress, and to help us keep important decisions and changes at the forefront of our minds! :) Thank you so much for your help!",
+    "xml_title_placeholder": "[**title**: Short title capturing the core finding or topic]",
+    "xml_subtitle_placeholder": "[**subtitle**: One sentence explanation (max 24 words)]",
+    "xml_fact_placeholder": "[Concise, self-contained statement]",
+    "xml_narrative_placeholder": "[**narrative**: Full context: What was discovered, how it was analyzed, why it matters]",
+    "xml_concept_placeholder": "[knowledge-type-category]",
+    "xml_file_placeholder": "[path/to/file]",
+    "xml_summary_request_placeholder": "[Short title capturing the user's request AND the substance of what was discussed/done]",
+    "xml_summary_investigated_placeholder": "[What has been explored so far? What was examined?]",
+    "xml_summary_learned_placeholder": "[What have you learned about how things work?]",
+    "xml_summary_completed_placeholder": "[What work has been completed so far? What has shipped or changed?]",
+    "xml_summary_next_steps_placeholder": "[What are you actively working on or planning to work on next in this session?]",
+    "xml_summary_notes_placeholder": "[Additional insights or observations about the current progress]",
+    "header_memory_start": "MEMORY PROCESSING START\n=======================",
+    "header_memory_continued": "MEMORY PROCESSING CONTINUED\n===========================",
+    "header_summary_checkpoint": "PROGRESS SUMMARY CHECKPOINT\n===========================",
+    "continuation_greeting": "Hello memory agent, you are continuing to observe the primary Claude session.",
+    "continuation_instruction": "IMPORTANT: Continue generating observations from tool use messages using the XML structure below.",
+    "summary_instruction": "Write progress notes of what was done, what was learned, and what's next. This is a checkpoint to capture progress so far. The session is ongoing - you may receive more requests and tool executions after this summary. Write \"next_steps\" as the current trajectory of work (what's actively being worked on or coming up next), not as post-session future work. Always write at least a minimal summary explaining current progress, even if work is still in early stages, so that users see a summary output tied to each request.",
+    "summary_context_label": "Claude's Full Response to User:",
+    "summary_format_instruction": "Respond in this XML format:",
+    "summary_footer": "IMPORTANT! DO NOT do any work right now other than generating this next PROGRESS SUMMARY - and remember that you are a memory agent designed to summarize a DIFFERENT claude code session, not this one.\n\nNever reference yourself or your own actions. Do not output anything other than the summary content formatted in the XML structure above. All other output is ignored by the system, and the system has been designed to be smart about token usage. Please spend your tokens wisely on useful summary content.\n\nThank you, this summary will be very useful for keeping track of our progress!"
+  }
+}
+```
+
+3. Activate your custom mode in `~/.claude-mem/settings.json`:
+
+```json
+{
+  "CLAUDE_MEM_MODE": "research"
+}
+```
+
+### Mode File Structure
+
+Every mode JSON file requires these fields:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `name` | string | Display name for the mode |
+| `description` | string | Brief description of the mode's purpose |
+| `version` | string | Semantic version (e.g., `"1.0.0"`) |
+| `observation_types` | array | Categories for observations (max 6 recommended). Each needs `id`, `label`, `description`, `emoji`, `work_emoji` |
+| `observation_concepts` | array | Semantic tags for indexing. Each needs `id`, `label`, `description` |
+| `prompts` | object | Full set of prompt templates that control how the observer generates observations and summaries |
+
+<Tip>
+Start by copying an existing mode file (like the built-in `code.json`) and modifying it for your domain. The `prompts` section is the most important part - it controls how Claude interprets and records your work.
+</Tip>
+
+### Custom Mode with Inheritance
+
+You can also create custom modes that inherit from built-in modes using the `--` separator. For example, `~/.claude-mem/modes/code--devops.json` would inherit from the `code` mode and only override the fields you specify.
+
 ## Mode Inheritance
 
 The system supports inheritance using the `--` separator. For example, `code--es` means:
